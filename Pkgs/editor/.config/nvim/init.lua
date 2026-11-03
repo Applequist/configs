@@ -371,3 +371,27 @@ vim.lsp.enable {
 				-- })
 				--
 
+
+
+---------------------------------------------------------
+-- Auto-reload file (useful when using Claude Code on the side)
+---------------------------------------------------------
+-- Enable global autoread to automatically load file changes
+vim.o.autoread = true
+
+-- 1. Reload files whenever you shift focus or move inside Neovim
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
+  pattern = "*",
+  callback = function()
+    if vim.fn.mode() ~= 'c' then
+      vim.cmd("checktime")
+    end
+  end,
+})
+
+-- 2. Optional: Background watch loop (Triggers every 2 seconds)
+-- Essential if you keep Neovim visible side-by-side with Claude Code in Tmux/Zellij
+local timer = vim.loop.new_timer()
+timer:start(0, 2000, vim.schedule_wrap(function()
+  vim.cmd("checktime")
+end))
