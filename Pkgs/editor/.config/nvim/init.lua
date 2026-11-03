@@ -373,6 +373,17 @@ vim.lsp.enable {
   'ruff',
 }
 
+-- LSP floats (hover, signature help) render markdown with concealcursor='', so the
+-- concealed ``` fence lines reappear under the cursor and the view jumps around.
+-- Keep text concealed on the cursor line in normal and command mode.
+local open_floating_preview = vim.lsp.util.open_floating_preview
+---@diagnostic disable-next-line: duplicate-set-field
+vim.lsp.util.open_floating_preview = function(...)
+	local bufnr, winnr = open_floating_preview(...)
+	vim.wo[winnr].concealcursor = 'nc'
+	return bufnr, winnr
+end
+
 --
 -- step 2: Use nvim-lspconfig plugin
 -- vim.pack.add({ src = https://github.com/neovim/nvim-lspconfig })
