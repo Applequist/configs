@@ -26,6 +26,8 @@ opt.smartindent = true -- Smart auto-indenting
 opt.wrap = false -- Don't wrap line
 
 -- Visual settings
+opt.winborder = "rounded" -- Default border for floating windows (hover, diagnostics, signature help...)
+opt.pumborder = "rounded" -- Border around the completion menu
 opt.conceallevel = 0 -- Never conceal
 opt.concealcursor = "nc" -- conceal at cursor lines in normal and command line editingi mode
 opt.list = true -- Show some invisible characters (tabs...)
@@ -166,6 +168,37 @@ vim.api.nvim_create_autocmd("VimResized", {
 		vim.cmd("tabdo wincmd =")
 		vim.cmd("tabnext " .. current_tab)
 	end,
+})
+
+-- Make floating windows stand out from the editor background:
+-- slightly darker background (the menu one), normal text color and a visible, discreet border.
+-- Colors are derived from the current colorscheme so it works for both dark and light variants.
+local function float_highlights()
+	local function get(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
+	local normal, pmenu, thumb, title = get('Normal'), get('Pmenu'), get('PmenuThumb'), get('FloatTitle')
+	local bg = pmenu.bg or normal.bg
+	local border = { fg = thumb.bg or normal.fg, bg = bg }
+	local hl = vim.api.nvim_set_hl
+
+	hl(0, 'NormalFloat', { fg = normal.fg, bg = bg })
+	hl(0, 'FloatBorder', border)
+	hl(0, 'FloatTitle', { fg = title.fg, bg = bg, bold = true })
+	hl(0, 'PmenuBorder', border)
+
+	-- Telescope uses the editor background by default
+	hl(0, 'TelescopeNormal', { link = 'NormalFloat' })
+	hl(0, 'TelescopeBorder', { link = 'FloatBorder' })
+	hl(0, 'TelescopeTitle', { link = 'FloatTitle' })
+	-- Neo-tree floats (<leader>be, <leader>ge)
+	hl(0, 'NeoTreeFloatNormal', { link = 'NormalFloat' })
+	hl(0, 'NeoTreeFloatBorder', { link = 'FloatBorder' })
+	hl(0, 'NeoTreeFloatTitle', { link = 'FloatTitle' })
+end
+
+float_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = augroup("float_highlights"),
+	callback = float_highlights,
 })
 
 -- Auto create dir when saving a file
