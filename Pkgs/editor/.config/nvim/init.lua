@@ -261,6 +261,72 @@ map('n', '<Leader>fh', builtin.help_tags, { desc = "Find help" })
 map('n', '<Leader>fm', builtin.keymaps, { desc = "Find keymaps" })
 
 ---------------------------------------------------------
+-- File tree (Neo-tree)
+---------------------------------------------------------
+vim.pack.add({
+  'https://github.com/MunifTanjim/nui.nvim',
+  {
+    src = 'https://github.com/nvim-neo-tree/neo-tree.nvim',
+    version = 'v3.x',
+  },
+})
+
+-- Run a Telescope picker scoped to the directory of the node under the cursor
+local function neotree_telescope(picker)
+  return function(state)
+    local node = state.tree:get_node()
+    local path = node:get_id()
+    if node.type ~= 'directory' then
+      path = vim.fn.fnamemodify(path, ':h')
+    end
+    builtin[picker]({ cwd = path })
+  end
+end
+
+require('neo-tree').setup({
+  close_if_last_window = true, -- Quit Neovim instead of leaving the tree alone
+  popup_border_style = 'rounded',
+  sources = { 'filesystem', 'buffers', 'git_status' },
+  source_selector = { winbar = true }, -- Tabs to switch between sources
+  window = {
+    width = 35,
+    mappings = {
+      -- Home-row navigation
+      ['l'] = 'open',
+      ['h'] = 'close_node',
+      ['<space>'] = 'none', -- Leave <space> to the leader key
+    },
+  },
+  filesystem = {
+    follow_current_file = { enabled = true }, -- Reveal the current buffer in the tree
+    use_libuv_file_watcher = true, -- Refresh on external changes (e.g. Claude Code)
+    hijack_netrw_behavior = 'open_current', -- `nvim .` opens Neo-tree in place of netrw
+    filtered_items = {
+      visible = true, -- Show hidden/ignored files, dimmed
+      hide_dotfiles = false,
+      hide_gitignored = true,
+      never_show = { '.DS_Store', '.git' },
+    },
+    commands = {
+      telescope_find = neotree_telescope('find_files'),
+      telescope_grep = neotree_telescope('live_grep'),
+    },
+    window = {
+      mappings = {
+        -- Same keys as the global Telescope maps, but scoped to the node's directory
+        ['<leader>ff'] = 'telescope_find',
+        ['<leader>fg'] = 'telescope_grep',
+      },
+    },
+  },
+})
+
+map('n', '<leader>e', '<cmd>Neotree toggle<CR>', { desc = "Toggle file tree" })
+map('n', '<leader>E', '<cmd>Neotree reveal<CR>', { desc = "Reveal current file in tree" })
+map('n', '<leader>be', '<cmd>Neotree float buffers<CR>', { desc = "Buffer explorer" })
+map('n', '<leader>ge', '<cmd>Neotree float git_status<CR>', { desc = "Git explorer" })
+
+---------------------------------------------------------
 -- LSP
 ---------------------------------------------------------
 -- step 1: manual config
